@@ -10,11 +10,11 @@ module uart_tx #(
 
     // Data handshake
     input  logic [7:0] tx_data,
-    input  logic       tx_valid,
-    output logic       tx_ready,
+    input  logic       tx_valid, //enables the start
+    output logic       tx_ready, //1 when idle 
 
     // Physical line
-    output logic       txd
+    output logic       txd  //this stores the idle (1), then start(0), then data (tx_data[0] -tx_data[7]), then stop (1), over and over 
 );
 
     // TODO:
@@ -23,7 +23,9 @@ module uart_tx #(
     // 2. Build the state machine (FSM): IDLE, START, DATA, STOP.
     // 3. Transmit data bits in 8N1 format (LSB first).
     // 4. Manage the tx_ready flag to support back-to-back continuous transmission.
-
+    
+    //enumerate the states
+    enum {IDLE, START, DATA, STOP} current_state, next_state;
     assign tx_ready = 1'b1;
     assign txd      = 1'b1;
 
