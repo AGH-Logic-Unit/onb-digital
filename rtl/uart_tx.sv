@@ -38,12 +38,13 @@ module uart_tx #(
             txd <= 1'b1;
             cnt <= '0;
         end
-        case(state) begin
+        case(state) 
             IDLE: begin
-                tdx <= 1'b1;
+                txd <= 1'b1;
                 if (tx_ready && tx_valid) begin
-                    
+                    data_reg <= tx_data;                    
                     state <= START;
+                    cnt <= '0;
                 end    
             end
         endcase
