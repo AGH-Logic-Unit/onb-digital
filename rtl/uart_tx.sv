@@ -2,7 +2,8 @@
 
 module uart_tx #(
     parameter int unsigned CLK_FREQ_HZ = 50_000_000,
-    parameter int unsigned BAUD_RATE   = 115_200
+    parameter int unsigned BAUD_RATE   = 115_200,
+    parameter int unsigned CLKS_PER_BIT = (CLK_FREQ_HZ + BAUD_RATE/2) / BAUD_RATE
 ) (
     input  logic       clk,
     input  logic       rst_n,
