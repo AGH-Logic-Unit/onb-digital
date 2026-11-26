@@ -25,8 +25,12 @@ module uart_tx #(
     // 4. Manage the tx_ready flag to support back-to-back continuous transmission.
     
     //enumerate the states
-    enum {IDLE, START, DATA, STOP} current_state, next_state;
+    enum {IDLE, START, DATA, STOP} state;
+    //define the signal constants
+    localparam
     assign tx_ready = 1'b1;
-    assign txd      = 1'b1;
+    assign txd      = 1'b1; 
+    
+
 
 endmodule
