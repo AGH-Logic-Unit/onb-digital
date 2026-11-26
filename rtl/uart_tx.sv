@@ -25,7 +25,7 @@ module uart_tx #(
     // 4. Manage the tx_ready flag to support back-to-back continuous transmission.
     
     logic [$clog2(CLKS_PER_BIT)-1:0] cnt;  //bit-period counter (0 - (CLKS_PER_BIT-1))
-
+    logic [7:0] data_reg; //internal register to store the data
     //enumerate the states
     enum {IDLE, START, DATA, STOP} state;
 
@@ -38,6 +38,15 @@ module uart_tx #(
             txd <= 1'b1;
             cnt <= '0;
         end
+        case(state) begin
+            IDLE: begin
+                tdx <= 1'b1;
+                if (tx_ready && tx_valid) begin
+                    
+                    state <= START;
+                end    
+            end
+        endcase
     end
     
 
