@@ -24,13 +24,21 @@ module uart_tx #(
     // 3. Transmit data bits in 8N1 format (LSB first).
     // 4. Manage the tx_ready flag to support back-to-back continuous transmission.
     
-    logic [$clog2(CLKS_PER_BIT)-1:0] cnt;  //bit-period counter (0 - (CLKS_PERBIT-1))
+    logic [$clog2(CLKS_PER_BIT)-1:0] cnt;  //bit-period counter (0 - (CLKS_PER_BIT-1))
 
     //enumerate the states
     enum {IDLE, START, DATA, STOP} state;
 
     assign tx_ready = (state == IDLE);
     assign txd      = 1'b1; 
+    
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            state <= IDLE;
+            txd <= 1'b1;
+            cnt <= '0;
+        end
+    end
     
 
 
