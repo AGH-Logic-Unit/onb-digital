@@ -29,7 +29,7 @@ module uart_tx #(
     //enumerate the states
     enum {IDLE, START, DATA, STOP} state;
 
-    assign tx_ready = 1'b1;
+    assign tx_ready = (state == IDLE);
     assign txd      = 1'b1; 
     
 
