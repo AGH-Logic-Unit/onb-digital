@@ -31,11 +31,13 @@ module uart_tx #(
     enum {IDLE, START, DATA, STOP} state;
 
     assign tx_ready = (state == IDLE);
-    assign txd      = 1'b1;
     localparam int CNT_MAX = $clog2(CLKS_PER_BIT);                                                                          localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
     logic [CNT_MAX-1:0] cnt; //bit period counter
-    assign logic counting = (cnt < CLKS_MAX);
-    assign logic cnt_done = (cnt == CLKS_MAX); 
+    logic counting;
+    logic cnt_done;
+    assign counting = (cnt < CLKS_MAX);
+    assign cnt_done = (cnt == CLKS_MAX);
+ 
     
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin  //reset
@@ -85,6 +87,7 @@ module uart_tx #(
                         cnt <= '0;
                         state <= IDLE;
                     end
+                end
             endcase
                   
         end        
