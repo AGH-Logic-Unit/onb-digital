@@ -44,6 +44,7 @@ module uart_tx #(
             localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
             logic [CNT_MAX-1:0] cnt; //bit period counter     
             static logic counting = (cnt < CLKS_MAX);
+            static logic cnt_done = (cnt == CLKS_MAX);
             case(state) 
                 IDLE: begin
                     txd <= 1'b1;
@@ -65,7 +66,18 @@ module uart_tx #(
                     end
 
                 end
-                
+                DATA: begin
+                    txd <= data_reg[0];
+                    if (cnt_done) begin
+                        cnt <= '0;
+                        data_reg <= data_reg >> 1;
+                        bit_idx <= bit_idx + 1'b1;                        
+                    end
+                    if (bit_idx == 3'd7) begin
+                        state <= STOP;
+                    end
+
+                end
             endcase
                   
         end        
