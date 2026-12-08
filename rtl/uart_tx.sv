@@ -76,6 +76,15 @@ module uart_tx #(
                         end                        
                     end
                 end
+                STOP: begin
+                    txd <= 1'b1;
+                    if (counting) begin
+                        cnt <= cnt + 1'b1;
+                    end
+                    else begin
+                        cnt <= '0;
+                        state <= IDLE;
+                    end
             endcase
                   
         end        
