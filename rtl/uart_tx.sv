@@ -49,6 +49,18 @@ module uart_tx #(
                         cnt <= '0;
                     end    
                 end
+                START: begin
+                    txd <= 1'b0;
+                    if (cnt < CLKS_PER_BIT) begin
+                        cnt <= cnt + 1'b1;
+                    end
+                    else begin
+                        cnt <= '0;
+                        bit_idx <= '0;
+                        state <= DATA;
+                    end
+
+                end
                 
             endcase
             
