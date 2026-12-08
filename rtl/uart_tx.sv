@@ -31,20 +31,19 @@ module uart_tx #(
     enum {IDLE, START, DATA, STOP} state;
 
     assign tx_ready = (state == IDLE);
-    assign txd      = 1'b1; 
+    assign txd      = 1'b1;
+    localparam int CNT_MAX = $clog2(CLKS_PER_BIT);                                                                          localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
+    logic [CNT_MAX-1:0] cnt; //bit period counter
+    assign logic counting = (cnt < CLKS_MAX);
+    assign logic cnt_done = (cnt == CLKS_MAX); 
     
     always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+        if (!rst_n) begin  //reset
             state <= IDLE;
             txd <= 1'b1;
             cnt <= '0;
         end
         else begin
-            localparam int CNT_MAX = $clog2(CLKS_PER_BIT);
-            localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
-            logic [CNT_MAX-1:0] cnt; //bit period counter     
-            static logic counting = (cnt < CLKS_MAX);
-            static logic cnt_done = (cnt == CLKS_MAX);
             case(state) 
                 IDLE: begin
                     txd <= 1'b1;
@@ -71,12 +70,11 @@ module uart_tx #(
                     if (cnt_done) begin
                         cnt <= '0;
                         data_reg <= data_reg >> 1;
-                        bit_idx <= bit_idx + 1'b1;                        
+                        bit_idx <= bit_idx + 1'b1;
+                        if (bit_idx == 3'd7) begin
+                            state <= STOP;
+                        end                        
                     end
-                    if (bit_idx == 3'd7) begin
-                        state <= STOP;
-                    end
-
                 end
             endcase
                   
