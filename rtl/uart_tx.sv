@@ -24,7 +24,7 @@ module uart_tx #(
     // 3. Transmit data bits in 8N1 format (LSB first).
     // 4. Manage the tx_ready flag to support back-to-back continuous transmission.
     
-    logic [$clog2(CLKS_PER_BIT)-1:0] cnt;  //bit-period counter (0 - (CLKS_PER_BIT-1))
+    
     logic [7:0] data_reg; //internal register to store the data
     logic [2:0] bit_idx; //bit index counter     
     //enumerate the states
@@ -40,6 +40,10 @@ module uart_tx #(
             cnt <= '0;
         end
         else
+        localparam int CNT_MAX = $clog2(CLKS_PER_BIT);
+        localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
+        logic [CNT_MAX-1:0] cnt; //bit period counter     
+        static logic counting = (cnt < CLKS_MAX);
             case(state) 
                 IDLE: begin
                     txd <= 1'b1;
@@ -51,7 +55,7 @@ module uart_tx #(
                 end
                 START: begin
                     txd <= 1'b0;
-                    if (cnt < CLKS_PER_BIT) begin
+                    if (counting) begin
                         cnt <= cnt + 1'b1;
                     end
                     else begin
