@@ -39,11 +39,11 @@ module uart_tx #(
             txd <= 1'b1;
             cnt <= '0;
         end
-        else
-        localparam int CNT_MAX = $clog2(CLKS_PER_BIT);
-        localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
-        logic [CNT_MAX-1:0] cnt; //bit period counter     
-        static logic counting = (cnt < CLKS_MAX);
+        else begin
+            localparam int CNT_MAX = $clog2(CLKS_PER_BIT);
+            localparam logic [CNT_MAX-1:0] CLKS_MAX = CNT_MAX'(CLKS_PER_BIT - 1); //properly sized CLKS_PER_BIT (to be able to compare)
+            logic [CNT_MAX-1:0] cnt; //bit period counter     
+            static logic counting = (cnt < CLKS_MAX);
             case(state) 
                 IDLE: begin
                     txd <= 1'b1;
@@ -67,8 +67,8 @@ module uart_tx #(
                 end
                 
             endcase
-            
-                
+                  
+        end        
     end
     
 
