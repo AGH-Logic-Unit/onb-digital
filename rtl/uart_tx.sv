@@ -26,6 +26,7 @@ module uart_tx #(
     
     logic [$clog2(CLKS_PER_BIT)-1:0] cnt;  //bit-period counter (0 - (CLKS_PER_BIT-1))
     logic [7:0] data_reg; //internal register to store the data
+    logic [2:0] bit_idx; //bit index counter     
     //enumerate the states
     enum {IDLE, START, DATA, STOP} state;
 
@@ -38,16 +39,20 @@ module uart_tx #(
             txd <= 1'b1;
             cnt <= '0;
         end
-        case(state) 
-            IDLE: begin
-                txd <= 1'b1;
-                if (tx_ready && tx_valid) begin
-                    data_reg <= tx_data;                    
-                    state <= START;
-                    cnt <= '0;
-                end    
-            end
-        endcase
+        else
+            case(state) 
+                IDLE: begin
+                    txd <= 1'b1;
+                    if (tx_ready && tx_valid) begin
+                        data_reg <= tx_data;                    
+                        state <= START;
+                        cnt <= '0;
+                    end    
+                end
+                
+            endcase
+            
+                
     end
     
 
