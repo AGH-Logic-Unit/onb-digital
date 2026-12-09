@@ -24,7 +24,10 @@ module sync_fifo #(
     // Diagnostics / occupancy
     output logic [$clog2(DEPTH):0]  occupancy
 );
-
+    logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];  //RAM memory array
+    logic [$clog2(DEPTH):0] wr_ptr, rd_ptr;
+    logic valid_rd;
+    logic valid_wr;
     // TODO:
     // 1. Declare the RAM memory array: logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];
     // 2. Implement write (wr_ptr) and read (rd_ptr) pointers.
@@ -33,11 +36,48 @@ module sync_fifo #(
     // 5. Calculate flags: empty, full, almost_empty, almost_full.
     // 6. Handle simultaneous read and write.
 
-    assign full         = 1'b0;
-    assign almost_full  = 1'b0;
-    assign empty        = 1'b1;
-    assign almost_empty = 1'b1;
-    assign rd_data      = '0;
-    assign occupancy    = '0;
-
+    assign full         = (occupancy == DEPTH);
+    assign almost_full  = (occupancy >= ALMOST_FULL_THRESH);
+    assign empty        = (occupancy == 0);
+    assign almost_empty = (occupancy <= ALMOST_EMPTY_THRESH);
+    assign valid_rd = (rd_en && !empty);
+    assign valid_wr = (wr_en && !full);
+    //read block
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin  //reset
+            rd_ptr <= '0;
+        end
+        else begin
+            if (valid_rd) begin
+                rd_data <= mem[rd_ptr]; //read the data
+                rd_ptr <= rd_ptr + 1'b1;
+            end
+        end
+    end
+    //write block
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            wr_ptr <= '0;      
+        end 
+        else begin
+            if (valid_wr) begin
+                mem[wr_ptr] <= wr_data;
+                wr_ptr <= wr_ptr + 1'b1;
+            end
+        end
+    end
+    //simultaneous read and write block
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            occupancy <= '0;
+        end
+        else begin
+            case ({valid_rd, valid_wr}) 
+                2'b10: occupancy <= occupancy - 1'b1;  //read only
+                2'b01: occupancy <= occupancy + 1'b1;  //write only
+                default: occupancy <= occupancy;
+            endcase
+        end
+    end             
+            
 endmodule
