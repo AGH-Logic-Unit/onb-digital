@@ -27,7 +27,7 @@ module uart_tx #(
     localparam int unsigned CLKS_PER_BIT = (CLK_FREQ_HZ + BAUD_RATE/2) / BAUD_RATE;
     logic [$clog2(CLKS_PER_BIT):0] baud_cnt;
 
-     typedef enum  logic [1:0] { IDLE, START, DATA, STOP } state_t;
+    typedef enum  logic [1:0] { IDLE, START, DATA, STOP } state_t;
     state_t state, next_state;
     logic [2:0] bit_cnt;
 
