@@ -32,9 +32,8 @@ module uart_tx #(
     
     // prescaler
     // if equal to CLKS_PER_BIT or rst_n strobed, it's reset to 0, otherwise incremented
-    // also, held in 1 if module is inactive to ensure equal bit times
     always_ff @(posedge clk) begin
-    	presc <= tx_valid ? 1 : ((rst_n && presc!=`CLKS_PER_BIT) ? presc + 1 : 0);
+    	presc <= (rst_n && presc!=`CLKS_PER_BIT) ? presc + 1 : 0;
     end
     
     // state machine
@@ -50,33 +49,35 @@ module uart_tx #(
     	 7 - data 7
     	 8 - stop bit + idle
     	 ...
+    	 14 - waiting before start bit
     	 15 - start bit
     */
     
     // implementation of state machine's logic
-    // transmission is started immediately, but new bit comes every prescaler period
+    // transmission is started on next period and new bit comes out every prescaler period
     always_ff @(posedge clk) begin
 		case(state)
-			4'd8: state <= tx_valid ? 4'd15 : state;
+			4'd8: state <= tx_valid ? 4'd14 : state;
 			default: state <= state + (presc==0 ? 4'b1 : 4'b0);
 		endcase
+		if(~rst_n) state <= 4'd8;
     end
     
     // shift register
-    reg [7:0] dataReg = 8'b0;
+    reg [7:0] shiftReg = 8'b0;
     
     // every prescaler period, bits are being shifted
     always_ff @(posedge clk) begin
-    	// when state machine exits state 8, data is effectively latched
-    	if(state == 4'd8) dataReg <= tx_data;
-    	if(state>=4'd0 && state < 4'd8 && presc==0) dataReg <= {1'b0, dataReg[7:1]};
+    	// latch new input data
+    	if(state==4'd8 && tx_valid==1'b1) shiftReg <= tx_data;
+    	if(state>=4'd0 && state<4'd8 && presc==0) shiftReg <= {1'b0, shiftReg[7:1]};
     end
    
-   	// consider stop and start bits
-   	assign txd = (state != 4'd15) & ((state == 4'd8) | dataReg[0]);
+   	// take into account stop and start bits
+   	assign txd = (state != 4'd15) & (state==4'd8 | (state==4'd14) | shiftReg[0]);
     
-    // generate flag
-    assign tx_ready = state == 4'd8;
+    // generate ready flag
+    assign tx_ready = state==4'd8;
 
 endmodule
 
