@@ -60,11 +60,11 @@ module sync_fifo #(
             if(do_read == 1) begin
                 if(rd_ptr<DEPTH-1) begin
                     rd_ptr <= rd_ptr+1;
-                    // rd_data <= mem[rd_ptr];
+                    rd_data <= mem[rd_ptr];
                 end
                 else begin
                     rd_ptr <= 0;
-                    // rd_data <= mem[rd_ptr];
+                    rd_data <= mem[rd_ptr];
                 end
             end     
            
@@ -81,15 +81,15 @@ module sync_fifo #(
     assign do_write = (wr_en == 1 && (!full || do_read));
     assign do_read = (rd_en == 1 && !empty);
 
-    assign full = (occupancy==DEPTH) ? 1'b1 : 1'b0;
-    assign almost_full = (occupancy>=ALMOST_FULL_THRESH && occupancy!=DEPTH) ? 1'b1 : 1'b0;
+    assign full = (occupancy==DEPTH);
+    assign almost_full = (occupancy>=ALMOST_FULL_THRESH && occupancy!=DEPTH) || full;
 
-    assign empty = (occupancy==0) ? 1'b1 : 1'b0;
-    assign almost_empty = (occupancy<=ALMOST_EMPTY_THRESH) ? 1'b1 : 1'b0;
+    assign empty = (occupancy==0);
+    assign almost_empty = (occupancy<=ALMOST_EMPTY_THRESH) || empty;
 
 
     //show-ahead read output, continuously shows data at rd_ptr without extra clock latency
-    assign rd_data = mem[rd_ptr];
+    //assign rd_data = !empty ? mem[rd_ptr] : '0;
 
 
 endmodule
