@@ -34,40 +34,42 @@ module debounce_edge_detect #(
     `define CYCLES (CLK_FREQ_HZ * STABLE_TIME_MS) / 1000
     
     // define stability interval counter
-    reg [$clog2(`CYCLES):0] stab = 0;
+    reg [$clog2(`CYCLES)-1:0] stab = `CYCLES-1;
     
     // register storing state the input and later output signal is changing to
     reg target_state = 0;
     
     // check if interval elapsed
-    wire end_stab = stab < `CYCLES;
+    wire end_stab = stab >= `CYCLES-1;
+    wire end_stab_preceding = stab == `CYCLES-2;
     
     always_ff @(posedge clk) begin
-
-        // if input changed state and signal is stable
-        if(target_state != sig_sync && stab == 0) begin
-            // update target
-            target_state <= sig_sync;
-            // start counter
-            stab <= 1;
-        end
-
-        // count up during interval
-        if(|stab && end_stab) stab <= stab + 1;
-        
-        // reset the counter
-        if(!end_stab || ~rst_n) stab <= 0;
-
-        // after interval elapsed, update output
-        if(!end_stab && target_state == sig_sync) sig_debounced <= target_state;
-        
-        // reset target state
-        if(~rst_n) target_state <= 1'b0;
+    	
+    	// increment stability counter until it reached maximum value
+    	if(~end_stab) stab <= stab + 1;
+    	
+    	// start counting on detection of change of input signal
+    	if(sig_sync!=sig_debounced && end_stab) begin
+    		stab <= 0;
+    		target_state <= sig_sync;
+    	end
+    	
+    	// if signal reached stable state, update output
+    	if(end_stab_preceding && target_state==sig_sync) sig_debounced <= target_state;
+    	
     end
     
+    // handle reset
+    always_ff @(posedge clk) begin
+    	if(~rst_n) begin
+    		stab = `CYCLES-1;
+    		sig_debounced <= 1'b0;
+    	end
+	end
+    
     // generate flags
-    assign edge_rise      = ~end_stab & target_state;
-    assign edge_fall      = ~end_stab & ~target_state;
+    assign edge_rise = end_stab_preceding & target_state & ~sig_debounced & sig_sync;
+    assign edge_fall = end_stab_preceding & ~target_state & sig_debounced & ~sig_sync;
 
 endmodule
 
