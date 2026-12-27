@@ -18,7 +18,7 @@ module sync_fifo #(
 
     // Read interface
     input  logic                    rd_en,
-    output logic [DATA_WIDTH-1:0]		rd_data = 0,
+    output logic [DATA_WIDTH-1:0]	rd_data = 0,
     output logic                    empty,
     output logic                    almost_empty,
 
@@ -28,7 +28,7 @@ module sync_fifo #(
 
     // TODO:
     // 1. Declare the RAM memory array: logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];
-    // 2. Implement write (wr_ptr) and read (rd_ptr) pointers.
+    // 2. Implement write (wrPtr) and read (rd_ptr) pointers.
     // 3. Implement synchronous registered read on rd_data when rd_en is asserted.
     // 4. Implement an occupancy counter.
     // 5. Calculate flags: empty, full, almost_empty, almost_full.
@@ -47,12 +47,12 @@ module sync_fifo #(
     reg [DATA_WIDTH-1:0] mem [0:DEPTH-1];
     
     // write and read pointers declaration
-    reg [$clog2(DEPTH)-1:0] wr_ptr = 0;
+    reg [$clog2(DEPTH)-1:0] wrPtr = 0;
     wire [$clog2(DEPTH)-1:0] rd_ptr;
     
     always_ff @(posedge clk) begin
     	// wr pointer should advance only if FIFO isn't full
-    	if(wr_en && ~full) wr_ptr <= wr_ptr + 1;
+    	if(wr_en && !full) wrPtr <= wrPtr + 1;
     	
     	// occupancy should ascend if not full
     	// occupancy should descend only if FIFO is not empty
@@ -63,18 +63,18 @@ module sync_fifo #(
     	endcase
     	
     	// reset just pointers
-    	if(~rst_n) begin
-    		wr_ptr <= 0;
+    	if(!rst_n) begin
+    		wrPtr <= 0;
     		occupancy <= 0;
     	end
 	end
 	
 	// use straightforward math to get read pointer
-	assign rd_ptr = wr_ptr - occupancy;
+	assign rd_ptr = wrPtr - occupancy;
 	
 	always_ff @(posedge clk) begin
 		// put data into the memory
-		if(wr_en && ~full) mem[wr_ptr] <= wr_data;
+		if(wr_en && !full) mem[wrPtr] <= wr_data;
 	end
 	
 	always_ff @(posedge clk) begin
