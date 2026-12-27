@@ -48,19 +48,23 @@ module uart_tx #(
     	 6 - data 6
     	 7 - data 7
     	 8 - stop bit + idle
-    	 ...
+    	 ... (not used)
     	 14 - waiting before start bit
     	 15 - start bit
     */
+   
+	`define STOP_BIT 		4'd8
+	`define PRE_START_BIT	4'd14
+	`define START_BIT 		4'd15
     
     // implementation of state machine's logic
     // transmission is started on next period and new bit comes out every prescaler period
     always_ff @(posedge clk) begin
 		case(state)
-			4'd8: state <= tx_valid ? 4'd14 : state;
+			`STOP_BIT: state <= tx_valid ? `PRE_START_BIT : state;
 			default: state <= state + (presc==0 ? 4'b1 : 4'b0);
 		endcase
-		if(~rst_n) state <= 4'd8;
+		if(!rst_n) state <= `STOP_BIT;
     end
     
     // shift register
@@ -69,15 +73,15 @@ module uart_tx #(
     // every prescaler period, bits are being shifted
     always_ff @(posedge clk) begin
     	// latch new input data
-    	if(state==4'd8 && tx_valid==1'b1) shiftReg <= tx_data;
-    	if(state>=4'd0 && state<4'd8 && presc==0) shiftReg <= {1'b0, shiftReg[7:1]};
+    	if(state == `STOP_BIT && tx_valid == 1'b1) shiftReg <= tx_data;
+    	if(state >= 4'd0 && state < `STOP_BIT && presc == 0) shiftReg <= {1'b0, shiftReg[7:1]};
     end
    
-   	// take into account stop and start bits
-   	assign txd = (state != 4'd15) & (state==4'd8 | (state==4'd14) | shiftReg[0]);
+   	// generate TX signal, take into account stop and start bits
+   	assign txd = (state != `START_BIT) & (state == `STOP_BIT || (state == `PRE_START_BIT) | shiftReg[0]);
     
     // generate ready flag
-    assign tx_ready = state==4'd8;
+    assign tx_ready = state == `STOP_BIT;
 
 endmodule
 
