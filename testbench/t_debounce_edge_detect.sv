@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-module testbench_debounce_edge_detect;
+module t_debounce_edge_detect;
 	
     logic clk = 0;
     logic rst_n = 1;
@@ -16,11 +16,11 @@ module testbench_debounce_edge_detect;
     end
     
     // instatiate debouncer module
-    debounce_edge_detect #(.CLK_FREQ_HZ(2_000), .STABLE_TIME_MS(20)) DeviceUnderTest (clk, rst_n, sig_in, sig_debounced, edge_rise, edge_fall);
+    debounce_edge_detect #(.CLK_FREQ_HZ(2_000), .STABLE_TIME_MS(20)) DeviceUnderTest (.clk, .rst_n, .sig_in, .sig_debounced, .edge_rise, .edge_fall);
 	
 	// generate clock
     always begin
-        #1 clk = ~clk;
+        #1 clk <= ~clk;
     end
     
     reg currLevel = 1;
@@ -30,13 +30,13 @@ module testbench_debounce_edge_detect;
     always @(posedge clk) begin
     
     	// generate button-like waveforms
-    	if(($random%64)==0) begin
+    	if(($random % 64) == 0) begin
     		i = 0;
-    		while(i<32) begin
-    			#0.8; sig_in <= ($random%2)==0;
+    		while(i < 32) begin
+    			#0.8 sig_in <= ($random % 2) == 0;
     			i = i + 1;
     		end
-    		if(($random%2)==0) begin
+    		if(($random % 2) == 0) begin
 				currLevel <= ~currLevel;
 				sig_in <= currLevel;
 			end
@@ -45,7 +45,7 @@ module testbench_debounce_edge_detect;
     end
     
     // randomly reset debouncer
-    always @(posedge clk) rst_n <= ($random%128)!=0;
+    always @(posedge clk) rst_n <= ($random % 128) != 0;
 	
     initial #10000 $finish;
 
