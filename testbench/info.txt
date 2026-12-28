@@ -1,0 +1,2 @@
+Those testbenches are meant to be used to develop functional modules, before formal verification.
+They allow to visualize input and output waveforms and internal states of circuit, if used with waveform viewer.
